@@ -7,12 +7,12 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix, precision_recall_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict
-from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import FeatureUnion, make_pipeline
 
 from src.data import load_data, split_data
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET_PRECISION = 0.98  # 99% costs ~7 points of recall for ~1 point of precision (see CV table)
+TARGET_PRECISION = 0.98  # same target as v1 for a like-for-like comparison; with char n-grams, 99% would cost ~2 points of recall
 
 
 def main():
@@ -21,16 +21,19 @@ def main():
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
     # 1. Tune regularization strength on the training set only (alpha = 1/C)
-    pipe = make_pipeline(
-        TfidfVectorizer(ngram_range=(1, 2), min_df=2),
-        LogisticRegression(max_iter=1000),
-    )
+    features = FeatureUnion([
+        ('words', TfidfVectorizer(ngram_range=(1, 2), min_df=2)),
+        ('chars', TfidfVectorizer(analyzer='char_wb', ngram_range=(2, 5), min_df=3)),
+    ])
+    pipe = make_pipeline(features, LogisticRegression(max_iter=1000))
+
     grid = GridSearchCV(
         pipe,
         {'logisticregression__alpha': [0.01, 0.001, 0.0001, 0.00001]},
         cv=cv,
         scoring='f1',
     )
+
     grid.fit(X_train, y_train)
     best = grid.best_estimator_
     print('Best params:', grid.best_params_)

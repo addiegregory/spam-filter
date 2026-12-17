@@ -29,11 +29,11 @@ feature_names = preprocess.get_feature_names_out()
 EXAMPLES = {
     'Prize scam': 'WINNER! You have been selected for a free holiday voucher. Call 09061234567 now to claim, 150p per min',
     'Normal text': 'Running late, save me a seat and I will grab coffee after class',
-    'Tricky one': 'Hi its Sarah, free all weekend and feeling lonely. Text me back on 07700900123 xx',
+    'Tricky one': 'Its Jen from the dating site, are you free tonight? My number is 07700900222 ;)',
 }
 
 st.title('📩 SMS Spam Filter')
-st.caption('TF-IDF + logistic regression trained on the UCI SMS Spam Collection.')
+st.caption('Word and character TF-IDF + logistic regression, trained on the UCI SMS Spam Collection.')
 
 threshold = st.sidebar.slider(
     'Decision threshold',
@@ -85,6 +85,7 @@ if text.strip():
         left.dataframe(toward_spam.round(2), hide_index=True)
         right.subheader('Pushes toward not spam')
         right.dataframe(toward_ham.round(2), hide_index=True)
+        st.caption('Only word features are listed; character patterns also add to the score.')
 
 with st.expander('About this model'):
     metrics = load_metrics()
