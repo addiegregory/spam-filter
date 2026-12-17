@@ -12,7 +12,7 @@ from sklearn.pipeline import make_pipeline
 from src.data import load_data, split_data
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET_PRECISION = 0.98  # 99% costs ~8 points of recall for ~1 point of precision (see CV table)
+TARGET_PRECISION = 0.98  # 99% costs ~7 points of recall for ~1 point of precision (see CV table)
 
 
 def main():
