@@ -7,7 +7,7 @@ DATA_PATH = Path(__file__).resolve().parent.parent / 'data' / 'SMSSpamCollection
 
 
 def load_data(path=DATA_PATH, dedupe=True):
-    df = pd.read_csv(path, sep='\t', names=['label', 'text'], encoding='latin-1', quoting=3)
+    df = pd.read_csv(path, sep='\t', names=['label', 'text'], encoding='utf-8', quoting=3)
     if dedupe:
         df = df.drop_duplicates('text').reset_index(drop=True)
     df['y'] = (df['label'] == 'spam').astype(int)
