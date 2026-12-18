@@ -5,7 +5,7 @@
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
-A text-message spam classifier that catches about 94% of spam while flagging only 3 of 904 real messages on a held-out test set. Includes a live demo with an adjustable decision threshold and a per-word explanation of each verdict.
+A text-message spam classifier that catches about 94% of spam while flagging only 3 of 904 real messages on a held-out test set. Includes a live demo and a REST API.
 
 **[Try the live demo](https://spam-filter-kc3k5rgcdbxzpxgbs4p7gd.streamlit.app/)**
 
@@ -113,18 +113,56 @@ The trained model is included in `models/`, so the app runs without training fir
 python -m src.train
 ```
 
+## API
+
+The model is also served as a small REST API built with FastAPI (`src/api.py`), with input validation and automated tests.
+
+```bash
+python -m pip install -r requirements-api.txt
+python -m uvicorn src.api:app
+```
+
+Then open http://127.0.0.1:8000/docs for an interactive page where you can send test messages.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | GET | Returns `{"status": "ok"}` |
+| `/predict` | POST | Takes `{"text": "..."}` (1 to 2,000 characters) and returns the spam probability, the verdict, and the threshold used. Empty text returns a 422 error |
+
+Example request body:
+
+```json
+{"text": "WINNER! Claim your free prize now, call 09061234567"}
+```
+
+Response:
+
+```json
+{"spam_probability": 0.9999998786877441, "is_spam": true, "threshold": 0.5635599379730731}
+```
+
+### Run with Docker
+
+```bash
+docker build -t spam-filter-api .
+docker run -p 8000:8000 spam-filter-api
+```
+
+Then open http://localhost:8000/docs.
+
 ## Project structure
 
 ```
 spam-filter/
 ├── app.py                Streamlit demo
+├── Dockerfile            container for the API
 ├── requirements.txt
+├── requirements-api.txt
 ├── requirements-dev.txt
 ├── data/SMSSpamCollection
 ├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments
-├── src/                  data.py, naive_bayes.py, train.py
-├── tests/                data leakage, Naive Bayes, saved model, and app tests
-├── .github/workflows/    tests.yml, run on every push
+├── src/                  api.py, data.py, naive_bayes.py, train.py
+├── tests/                test_api.py, test_data.py, test_naive_bayes.py
 ├── models/               model.joblib, metrics.json
 └── reports/              model_comparison.csv, figures/
 ```

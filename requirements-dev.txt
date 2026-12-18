@@ -2,3 +2,5 @@
 matplotlib
 jupyter
 pytest
+fastapi
+httpx
