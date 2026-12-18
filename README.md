@@ -67,7 +67,7 @@ Character n-grams won clearly, cutting missed training spam from 53 to 23. Combi
 ### Sentence embeddings (cross-validation, training set)
 
 I also tested a pretrained sentence encoder (all-MiniLM-L6-v2) with logistic regression (`notebooks/05_embeddings.ipynb`). Its best recall at 98% precision was 0.910: about the same as words-only features (0.898) and well below v2 (0.956). The encoder captures general meaning but blurs the surface signals that mark SMS spam, such as premium-rate numbers, prices, URLs, and misspellings, so I kept v2.
-Averaging the embedding model with v2 raised cross-validated recall at 98% precision from 0.956 to 0.969 (about 7 more spam messages out of 522), partly by catching casual-style spam that v2 misses. I left this as a future lead, because it would add PyTorch to the app and API for a small gain.
+Averaging the embedding model with v2 raised cross-validated recall at 98% precision from 0.956 to 0.969 (about 7 more spam messages out of 522), partly by catching casual-style spam that v2 misses. I re-checked the blend on the v3 pipeline in `notebooks/07_blend.ipynb`: the gain held (0.950 to 0.964, 7 more spam out of 522) but stayed below the 0.02 bar I set before running, and the blend would add 763 MB of packages, a 92 MB model, and about 21 ms per message. I kept v3.
 
 ### Data quality fixes (v3, cross-validation, training set)
 
@@ -159,6 +159,8 @@ The trained model is included in `models/`, so the app runs without training fir
 python -m src.train
 ```
 
+Notebooks 05, 07, and 08 need `python -m pip install sentence-transformers`, which installs PyTorch, and download pretrained models on first run. Notebook 06 downloads the Enron-Spam email data.
+
 ## API
 
 The model is also served as a small REST API built with FastAPI (`src/api.py`), with input validation and automated tests.
@@ -206,7 +208,7 @@ spam-filter/
 ├── requirements-api.txt
 ├── requirements-dev.txt
 ├── data/SMSSpamCollection
-├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings, 06_domain_shift
+├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings, 06_domain_shift, 07_blend
 ├── src/                  api.py, data.py, naive_bayes.py, train.py
 ├── tests/                test_api.py, test_app.py, test_data.py, test_model.py, test_naive_bayes.py
 ├── models/               model.joblib, metrics.json
