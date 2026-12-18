@@ -62,6 +62,10 @@ The v1 error analysis showed misspellings, garbled web addresses, and one-off ph
 
 Character n-grams won clearly, cutting missed training spam from 53 to 23. Combining every variant did worse than character n-grams alone, likely because normalization strips the raw digits and URLs that the character n-grams learn from.
 
+### Sentence embeddings (cross-validation, training set)
+
+I also tested a pretrained sentence encoder (all-MiniLM-L6-v2) with logistic regression (`notebooks/05_embeddings.ipynb`). Its best recall at 98% precision was 0.910: about the same as words-only features (0.898) and well below v2 (0.956). The encoder captures general meaning but blurs the surface signals that mark SMS spam, such as premium-rate numbers, prices, URLs, and misspellings, so I kept v2.
+Averaging the embedding model with v2 raised cross-validated recall at 98% precision from 0.956 to 0.969 (about 7 more spam messages out of 522), partly by catching casual-style spam that v2 misses. I left this as a future lead, because it would add PyTorch to the app and API for a small gain.
 ### Final test set
 
 1,035 messages (904 ham, 131 spam). Both versions use tuned logistic regression (alpha = 0.001).
