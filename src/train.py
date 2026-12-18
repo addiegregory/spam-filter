@@ -6,19 +6,20 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix, precision_recall_curve
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold, cross_val_predict
 from sklearn.pipeline import FeatureUnion, make_pipeline
 
-from src.data import load_data, split_data
+from src.data import group_key, load_data, split_data
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET_PRECISION = 0.98  # same target as v1 for a like-for-like comparison; with char n-grams, 99% would cost ~2 points of recall
+TARGET_PRECISION = 0.98  # same target as v1 and v2 for a like-for-like comparison; in v3, 99% would cost ~4 points of recall
 
 
 def main():
     df = load_data()
     X_train, X_test, y_train, y_test = split_data(df)
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    groups = X_train.map(group_key)  # keep near-duplicates in one fold
 
     # 1. Tune regularization strength on the training set only (alpha = 1/C)
     features = FeatureUnion([
@@ -34,12 +35,12 @@ def main():
         scoring='f1',
     )
 
-    grid.fit(X_train, y_train)
+    grid.fit(X_train, y_train, groups=groups)
     best = grid.best_estimator_
     print('Best params:', grid.best_params_)
 
     # 2. Threshold options, from cross-validated predictions on the training set
-    cv_probs = cross_val_predict(best, X_train, y_train, cv=cv, method='predict_proba')[:, 1]
+    cv_probs = cross_val_predict(best, X_train, y_train, cv=cv, groups=groups, method='predict_proba')[:, 1]
     precision, recall, thresholds = precision_recall_curve(y_train, cv_probs)
     print('\nPrecision target -> threshold, cross-validated recall')
     for target in [0.95, 0.98, 0.99, 0.995]:
