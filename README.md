@@ -115,12 +115,25 @@ Reference point: the from-scratch Naive Bayes with word counts scored 0.97 preci
 ![Confusion matrix](reports/figures/confusion_matrix.png)
 ![Precision-recall curve](reports/figures/pr_curve.png)
 
+### Domain shift: SMS to email (`notebooks/06_domain_shift.ipynb`)
+
+I trained a second model the same way on the Enron-Spam email corpus and scored each model on both test sets (SMS: 1,035 messages, 131 spam; email: 6,090 emails, 2,908 spam).
+
+| Trained on | Tested on | Precision | Recall | Average precision |
+|---|---|---|---|---|
+| SMS | SMS | 0.969 | 0.954 | 0.980 |
+| SMS | email | 0.478 | 0.637 | 0.581 |
+| email | SMS | 0.144 | 0.924 | 0.168 |
+| email | email | 0.976 | 0.995 | 0.999 |
+
+Neither model transfers: the SMS model's precision on email equals the share of spam in that test set, so it does no better than guessing, and the email model flags 722 of 904 real text messages. It is not a threshold problem; the SMS model gives real and spam emails nearly the same scores. The email model's near-perfect in-domain score is also partly a shortcut: its top features include years and Enron names, because the corpus combines Enron employees' real mail with spam collected separately. Lesson: a spam filter needs training data from the channel and people it will serve.
+
 ## Error analysis
 The 6 spam messages v3 misses read like normal messages: two jokes sent by a joke-of-the-day service, a promotion, a trivia quiz, a casual flirty message, and one that reads like a person asking about a prize. Five of them score below 1% spam probability, so better features, not a different threshold, would be needed to catch them. Of the 4 false positives, one is an automated free-SMS advertisement that is arguably spam itself; the other three are short personal messages containing words like *text* and *stop*, which are strong spam signals elsewhere. The full breakdown is in `notebooks/03_error_analysis.ipynb`; earlier analyses are preserved under the `v1.0` and `v2.2` tags.
 
 ## Limitations
 - Small, dated dataset. Modern bank and parcel phishing texts score near zero, because the dataset predates that style of scam
-- Trained on SMS only, so it will not transfer cleanly to email
+- Trained on SMS only. On email, it does no better than guessing (measured in `notebooks/06_domain_shift.ipynb`)
 - The test set has only 131 spam messages, so differences of a point or two are within noise (one message is about 0.8 points of recall)
 - Near-duplicates are grouped only when they match exactly after ignoring case, digits, and punctuation; template variants with extra or different wording can still land on both sides of the split
 - The dataset mixes message sources, so the model may partly learn source-specific vocabulary instead of general spam patterns
@@ -193,7 +206,7 @@ spam-filter/
 ├── requirements-api.txt
 ├── requirements-dev.txt
 ├── data/SMSSpamCollection
-├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings
+├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings, 06_domain_shift
 ├── src/                  api.py, data.py, naive_bayes.py, train.py
 ├── tests/                test_api.py, test_app.py, test_data.py, test_model.py, test_naive_bayes.py
 ├── models/               model.joblib, metrics.json
@@ -202,3 +215,5 @@ spam-filter/
 
 ## Credits
 Dataset: [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection), UCI Machine Learning Repository, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Introduced in T. A. Almeida, J. M. Gómez Hidalgo, and A. Yamakami, "Contributions to the Study of SMS Spam Filtering: New Collection and Results," ACM Symposium on Document Engineering, 2011.
+
+Email data for notebook 06: the Enron-Spam corpus (V. Metsis, I. Androutsopoulos, and G. Paliouras, "Spam Filtering with Naive Bayes - Which Naive Bayes?", CEAS 2006), downloaded at run time from [MWiechmann/enron_spam_data](https://github.com/MWiechmann/enron_spam_data) and not stored in this repo.
