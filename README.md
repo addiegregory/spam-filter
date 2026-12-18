@@ -1,8 +1,20 @@
 # SMS Spam Filter
 
+[![Tests](https://github.com/addiegregory/spam-filter/actions/workflows/tests.yml/badge.svg)](https://github.com/addiegregory/spam-filter/actions/workflows/tests.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-Streamlit-ff4b4b)](https://spam-filter-kc3k5rgcdbxzpxgbs4p7gd.streamlit.app/)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+
 A text-message spam classifier that catches about 94% of spam while flagging only 3 of 904 real messages on a held-out test set. Includes a live demo with an adjustable decision threshold and a per-word explanation of each verdict.
 
-**[Live demo](https://spam-filter-kc3k5rgcdbxzpxgbs4p7gd.streamlit.app/)**
+**[Try the live demo](https://spam-filter-kc3k5rgcdbxzpxgbs4p7gd.streamlit.app/)**
+
+## Highlights
+
+- **Naive Bayes from scratch**, checked against scikit-learn: identical predictions on all 1,035 test messages.
+- **Error analysis that changed the model.** Reading v1's misses led to character n-grams, which cut missed spam in cross-validation from 53 to 23 of 522.
+- **A threshold chosen for the cost of mistakes.** It targets 98% precision, because losing a real message is worse than seeing a spam one.
+- **Tested and deployed.** CI checks for train/test leakage, checks that the saved model still reproduces the metrics below, and runs the app end to end.
 
 ![App screenshot](reports/figures/app_screenshot.png)
 
@@ -111,10 +123,11 @@ spam-filter/
 ├── data/SMSSpamCollection
 ├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments
 ├── src/                  data.py, naive_bayes.py, train.py
-├── tests/                test_data.py, test_naive_bayes.py
+├── tests/                data leakage, Naive Bayes, saved model, and app tests
+├── .github/workflows/    tests.yml, run on every push
 ├── models/               model.joblib, metrics.json
 └── reports/              model_comparison.csv, figures/
 ```
 
 ## Credits
-Dataset: UCI Machine Learning Repository, SMS Spam Collection (Almeida, Gomez Hidalgo, and Yamakami, 2011). Check the dataset page for the exact citation and license terms.
+Dataset: [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection), UCI Machine Learning Repository, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Introduced in T. A. Almeida, J. M. Gómez Hidalgo, and A. Yamakami, "Contributions to the Study of SMS Spam Filtering: New Collection and Results," ACM Symposium on Document Engineering, 2011.

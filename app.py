@@ -6,22 +6,26 @@ import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).parent
+MODEL_PATH = ROOT / 'models' / 'model.joblib'
+METRICS_PATH = ROOT / 'models' / 'metrics.json'
 
 st.set_page_config(page_title='SMS Spam Filter', page_icon='📩')
 
 
+# The modified time is part of the cache key, so deploying a retrained model
+# replaces the cached one instead of serving the old version until a reboot.
 @st.cache_resource
-def load_model():
-    return joblib.load(ROOT / 'models' / 'model.joblib')
+def load_model(modified):
+    return joblib.load(MODEL_PATH)
 
 
 @st.cache_data
-def load_metrics():
-    with open(ROOT / 'models' / 'metrics.json') as f:
+def load_metrics(modified):
+    with open(METRICS_PATH) as f:
         return json.load(f)
 
 
-artifact = load_model()
+artifact = load_model(MODEL_PATH.stat().st_mtime)
 model, tuned_threshold = artifact['model'], artifact['threshold']
 preprocess, classifier = model[:-1], model[-1]
 feature_names = preprocess.get_feature_names_out()
@@ -76,7 +80,7 @@ if text.strip():
             'word': feature_names[present],
             'effect': weights[present] * classifier.coef_[0][present],
         })
-        effects = effects[~effects.word.str.startswith('chars__')]  # only needed if you add character n-grams
+        effects = effects[~effects.word.str.startswith('chars__')]  # character n-grams are hard to read, so show words only
         effects['word'] = effects.word.str.replace('words__', '', regex=False)
         toward_spam = effects[effects.effect > 0].nlargest(5, 'effect')
         toward_ham = effects[effects.effect < 0].nsmallest(5, 'effect')
@@ -88,7 +92,7 @@ if text.strip():
         st.caption('Only word features are listed; character patterns also add to the score.')
 
 with st.expander('About this model'):
-    metrics = load_metrics()
+    metrics = load_metrics(METRICS_PATH.stat().st_mtime)
     spam = metrics['test_report']['spam']
     st.write(
         f"On a held-out test set of {int(spam['support'])} spam messages (plus 904 normal ones), "
