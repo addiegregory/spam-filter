@@ -12,6 +12,7 @@ def test_learns_obvious_pattern():
     assert nb.predict(['free money']) == [1]
     assert nb.predict(['lunch tomorrow']) == [0]
 
+
 def test_unseen_words_do_not_crash():
     nb = NaiveBayes().fit(['win free money', 'lunch at noon'], [1, 0])
     assert nb.predict(['zzzz qqqq']) in ([0], [1])
