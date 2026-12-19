@@ -28,3 +28,16 @@ def test_predict_passes_normal_message():
 def test_predict_rejects_empty_text():
     response = client.post('/predict', json={'text': ''})
     assert response.status_code == 422
+
+
+def test_root_redirects_to_docs():
+    response = client.get('/', follow_redirects=False)
+    assert response.status_code in (307, 308)
+    assert response.headers['location'] == '/docs'
+
+
+def test_model_info_matches_the_saved_model():
+    info = client.get('/model').json()
+    assert info['threshold'] == client.post('/predict', json={'text': 'hi'}).json()['threshold']
+    assert info['test_messages'] == 1035
+    assert 0.0 < info['test_precision'] <= 1.0

@@ -1,18 +1,29 @@
-from pathlib import Path
+"""REST API for the spam filter.
 
-import joblib
+Run locally with `python -m uvicorn src.api:app`, then open http://127.0.0.1:8000/docs.
+"""
+
+import json
+
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parent.parent
-artifact = joblib.load(ROOT / 'models' / 'model.joblib')
-model, threshold = artifact['model'], artifact['threshold']
+from src import __version__
+from src.predict import ROOT, SpamFilter
 
-app = FastAPI(title='Spam Filter API', version='1.0')
+spam_filter = SpamFilter()
+metrics = json.loads((ROOT / 'models' / 'metrics.json').read_text())
+
+app = FastAPI(
+    title='Spam Filter API',
+    version=__version__,
+    description='Classifies text messages as spam or not spam with a tuned TF-IDF + logistic regression model.',
+)
 
 
 class Message(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field(min_length=1, max_length=2000, examples=['WINNER! Claim your free prize now, call 09061234567'])
 
 
 class Prediction(BaseModel):
@@ -21,16 +32,38 @@ class Prediction(BaseModel):
     threshold: float
 
 
+class ModelInfo(BaseModel):
+    version: str
+    threshold: float
+    test_precision: float
+    test_recall: float
+    test_messages: int
+
+
+@app.get('/', include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse(url='/docs')
+
+
 @app.get('/health')
-def health():
+def health() -> dict[str, str]:
     return {'status': 'ok'}
 
 
-@app.post('/predict', response_model=Prediction)
-def predict(message: Message):
-    probability = float(model.predict_proba([message.text])[0, 1])
-    return Prediction(
-        spam_probability=probability,
-        is_spam=probability >= threshold,
-        threshold=threshold,
+@app.get('/model', response_model=ModelInfo)
+def model_info() -> ModelInfo:
+    """The deployed model's version, decision threshold, and held-out test results."""
+    spam = metrics['test_report']['spam']
+    return ModelInfo(
+        version=__version__,
+        threshold=spam_filter.threshold,
+        test_precision=spam['precision'],
+        test_recall=spam['recall'],
+        test_messages=int(metrics['test_report']['macro avg']['support']),
     )
+
+
+@app.post('/predict', response_model=Prediction)
+def predict(message: Message) -> Prediction:
+    result = spam_filter.predict(message.text)
+    return Prediction(spam_probability=result.spam_probability, is_spam=result.is_spam, threshold=result.threshold)

@@ -4,3 +4,4 @@ jupyter
 pytest
 fastapi
 httpx
+ruff==0.17.8
