@@ -16,6 +16,7 @@ A text-message spam classifier that catches about 95% of spam while flagging onl
 - **A threshold chosen for the cost of mistakes.** It targets 98% precision, because losing a real message is worse than seeing a spam one.
 - **Data leaks found and fixed (v3).** A placeholder that appeared only in real messages leaked the label, and 98 spam messages were near-copies of shared templates. v3 removes the placeholder and splits by template, so the scores are harder to inflate.
 - **Tested and deployed.** CI checks for train/test leakage (including near-duplicates), checks that the saved model still reproduces the metrics below, and runs the app end to end.
+- **Simple model, checked against heavier ones.** A sentence-embedding blend and a fine-tuned DistilBERT were tested against v3; neither gained enough to justify 100 to 300 times the model size, so v3 stays.
 
 ![App screenshot](reports/figures/app_screenshot.png)
 
@@ -128,6 +129,17 @@ I trained a second model the same way on the Enron-Spam email corpus and scored 
 
 Neither model transfers: the SMS model's precision on email equals the share of spam in that test set, so it does no better than guessing, and the email model flags 722 of 904 real text messages. It is not a threshold problem; the SMS model gives real and spam emails nearly the same scores. The email model's near-perfect in-domain score is also partly a shortcut: its top features include years and Enron names, because the corpus combines Enron employees' real mail with spam collected separately. Lesson: a spam filter needs training data from the channel and people it will serve.
 
+### Fine-tuned DistilBERT (`notebooks/08_distilbert.ipynb`)
+
+I fine-tuned `distilbert-base-uncased` on the v3 training data, using a 10% validation split (by template group) to pick the epoch and the threshold, and compared it with v3 on the same test set.
+
+| Model | Precision | Recall | Average precision | Model size | CPU time per message |
+|---|---|---|---|---|---|
+| **v3** | **0.969** | **0.954** | **0.980** | **0.9 MB** | **2.4 ms** |
+| DistilBERT | 1.000 | 0.786 | 0.987 | 269 MB | 22.4 ms |
+
+DistilBERT ranks messages about as well as v3, but its threshold, estimated from only 52 validation spam messages, was so strict that it missed 28 spam messages to v3's 6. At 300 times the size and 10 times the CPU time per message, it is not worth shipping here: a well-tuned linear model matches a transformer on this task.
+
 ## Error analysis
 The 6 spam messages v3 misses read like normal messages: two jokes sent by a joke-of-the-day service, a promotion, a trivia quiz, a casual flirty message, and one that reads like a person asking about a prize. Five of them score below 1% spam probability, so better features, not a different threshold, would be needed to catch them. Of the 4 false positives, one is an automated free-SMS advertisement that is arguably spam itself; the other three are short personal messages containing words like *text* and *stop*, which are strong spam signals elsewhere. The full breakdown is in `notebooks/03_error_analysis.ipynb`; earlier analyses are preserved under the `v1.0` and `v2.2` tags.
 
@@ -208,7 +220,7 @@ spam-filter/
 ├── requirements-api.txt
 ├── requirements-dev.txt
 ├── data/SMSSpamCollection
-├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings, 06_domain_shift, 07_blend
+├── notebooks/            01_eda, 02_models, 03_error_analysis, 04_feature_experiments, 05_embeddings, 06_domain_shift, 07_blend, 08_distilbert
 ├── src/                  api.py, data.py, naive_bayes.py, train.py
 ├── tests/                test_api.py, test_app.py, test_data.py, test_model.py, test_naive_bayes.py
 ├── models/               model.joblib, metrics.json
